@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="es">
+
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#04060d">
+    <title>{{.Title}}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --bg: #04060d;
+        --fg: #7f95e6;
+        --tx: #f1f4f7;
+        --mu: #aab4c0;
+        box-sizing: border-box
+      }
+
+      * {
+        box-sizing: border-box
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--tx);
+        transition: background-color 1s ease;
+        font-family: "Open Sans", "Helvetica Neue", Arial, sans-serif;
+        padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px)
+      }
+
+      canvas {
+        position: fixed;
+        inset: 0;
+        display: block;
+        z-index: 0;
+        pointer-events: none
+      }
+
+      main {
+        position: relative;
+        z-index: 1;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 28px 20px 48px
+      }
+
+      .hero {
+        text-shadow: 0 1px 14px rgba(0, 0, 0, .55)
+      }
+
+      .loc {
+        font-size: 16px;
+        color: var(--mu);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px
+      }
+
+      .geo {
+        font: inherit;
+        font-size: 12px;
+        line-height: 20px;
+        color: var(--mu);
+        text-decoration: none;
+        background: rgba(4, 6, 10, .8);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+        border: 0;
+        padding: 2px 8px;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color .2s, color .2s, transform .1s
+      }
+
+      .geo:hover {
+        color: var(--tx);
+        background: rgba(24, 30, 40, .88)
+      }
+
+      .geo:active {
+        transform: scale(.97)
+      }
+
+      .temp {
+        font-weight: 300;
+        font-size: clamp(88px, 20vw, 176px);
+        line-height: 1;
+        letter-spacing: -4px;
+        margin: 4px 0 0
+      }
+
+      .cond {
+        font-size: clamp(22px, 4vw, 32px);
+        font-weight: 300
+      }
+
+      .sub {
+        color: var(--mu);
+        font-size: 16px;
+        margin-top: 6px
+      }
+
+      h2 {
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--tx);
+        margin: 34px 0 10px;
+        text-shadow: 0 1px 10px rgba(0, 0, 0, .6)
+      }
+
+      .tiles,
+      .parts,
+      .days {
+        display: grid;
+        gap: 8px
+      }
+
+      .tiles {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr))
+      }
+
+      .parts {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))
+      }
+
+      .days {
+        grid-template-columns: repeat(auto-fill, minmax(118px, 1fr))
+      }
+
+      .tile {
+        background: rgba(4, 6, 10, .8);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+        padding: 12px 14px;
+        min-height: 84px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+        border: 0;
+        color: inherit;
+        font: inherit;
+        text-align: left
+      }
+
+      .tile .k {
+        font-size: 14px;
+        color: var(--mu)
+      }
+
+      .tile .v {
+        font-size: 28px;
+        font-weight: 300
+      }
+
+      .tile .v small {
+        font-size: 14px;
+        color: var(--mu);
+        margin-left: 4px
+      }
+
+      .warn {
+        background: var(--fg);
+        color: var(--bg)
+      }
+
+      .warn .k,
+      .warn .v small {
+        color: inherit;
+        opacity: .8
+      }
+
+      button.tile {
+        cursor: pointer;
+        transition: background-color .2s, transform .1s
+      }
+
+      button.tile:hover {
+        background: rgba(24, 30, 40, .88)
+      }
+
+      button.tile:active {
+        transform: scale(.97)
+      }
+
+      .tile.on,
+      button.tile[aria-pressed="true"] {
+        background: rgba(40, 52, 70, .92)
+      }
+
+      .tile.on .k,
+      .tile.on .m,
+      button.tile[aria-pressed="true"] .k,
+      button.tile[aria-pressed="true"] .m {
+        color: #dbe2ea
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--tx);
+        outline-offset: 2px
+      }
+
+      .part .mx,
+      .day .mx {
+        font-size: 34px;
+        font-weight: 300;
+        line-height: 1
+      }
+
+      .part .d,
+      .day .d {
+        font-size: 15px;
+        line-height: 1.3
+      }
+
+      .part .m,
+      .day .m {
+        font-size: 14px;
+        line-height: 1.4;
+        color: var(--mu)
+      }
+
+      .day .mn {
+        color: var(--mu);
+        font-size: 16px;
+        margin-left: 8px
+      }
+
+      .day {
+        min-height: 156px
+      }
+
+      #dev {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        justify-content: center;
+        padding: 0 8px
+      }
+
+      #dev button {
+        font: inherit;
+        font-size: 13px;
+        color: var(--tx);
+        background: rgba(4, 6, 10, .82);
+        border: 0;
+        padding: 7px 11px;
+        cursor: pointer
+      }
+
+      #dev button[aria-pressed="true"] {
+        background: rgba(40, 52, 70, .95)
+      }
+
+      footer {
+        margin-top: 30px;
+        font-size: 14px;
+        color: var(--mu);
+        text-shadow: 0 1px 8px rgba(0, 0, 0, .6)
+      }
+
+      footer a {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: 2px
+      }
+
+      footer a:hover {
+        color: var(--tx)
+      }
+
+    </style>
+  </head>
+
+  <body>
+    <canvas id="dots" aria-hidden="true"></canvas>
+    <main>
+      <div class="hero">
+        <div class="loc"><span id="loc">Cargando…</span><a href="#" id="geo" class="geo" title="Usar mi ubicación actual" aria-label="Usar mi ubicación actual">mi ubicación</a></div>
+        <div class="temp" id="temp"></div>
+        <div class="cond" id="cond"></div>
+        <div class="sub" id="sub"></div>
+      </div>
+      <div id="alert"></div>
+      <h2>Ahora</h2>
+      <div class="tiles" id="stats"></div>
+      <section id="restSec" hidden>
+        <h2>Resto del día</h2>
+        <div class="parts" id="rest"></div>
+      </section>
+      <h2>Próximos días</h2>
+      <div class="days" id="fc"></div>
+      <footer>
+        <span id="src"> </span>
+        <a href="https://github.com/nixietab/smn-imp" target="_blank" rel="noopener noreferrer">Source</a>
+      </footer>
+    </main>
+    <script>
+      (function() {
+        var API = '{{.APIURL}}' + location.search;
+        var canvas = document.getElementById('dots'),
+          ctx = canvas.getContext('2d');
+        var LEVELS = 6,
+          PI2 = 6.2832;
+        var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var cols, rows, cell, radius, oy, F, T, flakes = [],
+          MODE, w, h;
+        var gs = (Math.random() * 4294967296) >>> 0;
+
+        function grain(c, r) {
+          var x = (Math.imul(c + 1, 374761393) ^ Math.imul(r + 1, 668265263) ^ gs) >>> 0;
+          x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0;
+          return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+        }
+
+        function put(c, r, v, hi) {
+          if (c < 0 || c >= cols || r < 0 || r >= rows) return;
+          var i = r * cols + c;
+          if (v > F[i]) {
+            F[i] = v;
+            T[i] = hi === 2 ? 2 : hi ? 1 : 0;
+          }
+        }
+
+        function cl(c, r, t, k) {
+          var a = Math.sin(c * 0.21 - t * 0.25 * k + Math.sin(r * 0.4 + c * 0.05) * 1.2) +
+            Math.sin(c * 0.09 + r * 0.17 - t * 0.12 * k + 2) +
+            Math.sin(r * 0.33 + c * 0.05 - t * 0.07 * k);
+          return (a / 3 + 1) / 2;
+        }
+
+        function ceiling(t, depth) {
+          for (var r = 0; r < depth; r++)
+            for (var c = 0; c < cols; c++) {
+              var v = (cl(c, r, t, 1) - 0.3) / 0.5 * (1 - r / depth);
+              if (v > 0) put(c, r, Math.min(1, v + grain(c, r) * 0.15), 0);
+            }
+        }
+
+        function rain(t, dens, spd) {
+          for (var c = 0; c < cols; c++) {
+            if (grain(c, 2) > dens) continue;
+            var sp = (7 + 10 * grain(c, 3)) * spd,
+              len = 3 + Math.floor(5 * grain(c, 4));
+            var span = rows + len + 6,
+              y = Math.floor((t * sp + grain(c, 5) * span) % span) - 2;
+            for (var j = 0; j < len; j++) put(c, y - j, 1 - j / len, j === 0);
+            if (y >= rows - 1 && y < rows + 1) {
+              put(c - 1, rows - 1, 0.5, 0);
+              put(c + 1, rows - 1, 0.5, 0);
+            }
+          }
+        }
+
+        function sun(t, big) {
+          var narrow = cols < 20,
+            m = narrow ? 0.85 : 1;
+          var R = big ? 3.4 * m : (narrow ? 2 : 2.8),
+            gap = big ? 2 : (narrow ? 1.2 : 1.7);
+          var longLen = big ? 6.4 * m : (narrow ? 3.1 : 4.4),
+            shortLen = big ? 3.4 * m : (narrow ? 1.7 : 2.4);
+          var half = big ? 0.8 : 0.62,
+            N = 12,
+            step = PI2 / N,
+            rot = t * 0.1;
+          var cx = Math.min(cols * 0.78, cols - R - 3),
+            cy = big ? R + 3.2 : rows * 0.22 + 2;
+          var reach = R + gap + longLen + 1;
+          var r0 = Math.max(0, Math.floor(cy - reach)),
+            r1 = Math.min(rows - 1, Math.ceil(cy + reach));
+          var c0 = Math.max(0, Math.floor(cx - reach)),
+            c1 = Math.min(cols - 1, Math.ceil(cx + reach));
+          for (var r = r0; r <= r1; r++)
+            for (var c = c0; c <= c1; c++) {
+              var dx = c - cx,
+                dy = r - cy,
+                d = Math.sqrt(dx * dx + dy * dy);
+              if (d < R - 0.6) {
+                put(c, r, 1, 2);
+                continue;
+              }
+              if (d < R + 0.4) {
+                put(c, r, 0.75, 2);
+                continue;
+              }
+              var a = Math.atan2(dy, dx) - rot,
+                k = Math.round(a / step),
+                da = a - k * step;
+              var perp = Math.abs(Math.sin(da)) * d;
+              var len = ((k % 2) + 2) % 2 === 0 ? longLen : shortLen,
+                along = d - (R + gap);
+              var v = 0;
+              if (along >= 0 && along <= len && perp < half) v = 0.95 - 0.4 * (along / len);
+              var hl = Math.max(0, 1 - (d - R) / (reach - R));
+              v = Math.max(v, hl * hl * (big ? 0.32 : 0.25));
+              if (v > 0.04) put(c, r, v, 0);
+            }
+        }
+
+        function moon(t, stars, glowOnly) {
+          var cx = cols * 0.78,
+            cy = rows * 0.25;
+          for (var r = 0; r < rows; r++)
+            for (var c = 0; c < cols; c++) {
+              var g = grain(c, r);
+              if (stars && g > 0.96) put(c, r, 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * (1 + g * 2) + g * 50)), 0);
+              var d = Math.hypot(c - cx, r - cy),
+                d2 = Math.hypot(c - cx - 2, r - cy + 1);
+              if (!glowOnly && d < 4.5 && d2 >= 4) put(c, r, 1, 2);
+              else if (d < 9) put(c, r, (1 - d / 9) * (glowOnly ? 0.2 : 0.3), 0);
+            }
+        }
+
+        function cloudLayer(t) {
+          var lim = rows * 0.75;
+          for (var r = 0; r < lim; r++) {
+            var fade = 1 - r / lim;
+            fade *= fade;
+            for (var c = 0; c < cols; c++) {
+              var v = (cl(c, r, t, 1) - 0.42) / 0.4 * fade * 1.4;
+              if (v > 0) put(c, r, Math.min(1, v), 1);
+            }
+          }
+        }
+        var M = {
+          sun: {
+            bg: '#0b1a2e',
+            fg: '#ffb830',
+            hi: '#fff1c1',
+            core: '#ffe04d',
+            step: function(t) {
+              sun(t, true);
+            }
+          },
+          partly: {
+            bg: '#0b1a2e',
+            fg: '#ffb830',
+            hi: '#e9eef5',
+            core: '#ffe04d',
+            step: function(t) {
+              sun(t, false);
+              cloudLayer(t);
+            }
+          },
+          cloudy: {
+            bg: '#11161c',
+            fg: '#8a9bad',
+            hi: '#d5dee8',
+            step: function(t) {
+              for (var r = 0; r < rows; r++)
+                for (var c = 0; c < cols; c++) {
+                  var wgt = 1 - (r / rows) * 0.5;
+                  var v2 = (cl(c + 40, r * 0.8, t, 0.6) - 0.45) / 0.4 * wgt * 0.5;
+                  if (v2 > 0) put(c, r, v2, 0);
+                  var n = cl(c, r, t, 1),
+                    v = (n - 0.42) / 0.4 * wgt;
+                  if (v > 0) put(c, r, Math.min(1, v + grain(c, r) * 0.15), n > 0.78);
+                }
+            }
+          },
+          rain: {
+            bg: '#08111f',
+            fg: '#3f8fe0',
+            hi: '#b7dcff',
+            step: function(t) {
+              ceiling(t, 3);
+              rain(t, 0.55, 1);
+            }
+          },
+          storm: {
+            bg: '#06060c',
+            fg: '#4b58c4',
+            hi: '#ffe98a',
+            step: function(t) {
+              ceiling(t, Math.ceil(rows * 0.22));
+              rain(t, 0.85, 1.4);
+              var P = 7,
+                k = Math.floor(t / P),
+                ph = t % P;
+              if (ph < 0.7) {
+                var fl = 1 - ph / 0.7;
+                for (var r = 0; r < rows; r++)
+                  for (var c = 0; c < cols; c++) put(c, r, 0.35 * fl, 1);
+                if (ph < 0.3) {
+                  var bc = Math.floor(grain(k, 77) * cols * 0.8 + cols * 0.1);
+                  for (var y = 0; y < rows * 0.85; y++) {
+                    var off = Math.round(Math.sin(y * 1.2 + k * 3) * 1.5 + Math.sin(y * 0.5 + k) * 1.5);
+                    put(bc + off, y, 1, 1);
+                    if (y % 5 === 3) put(bc + off + 1, y, 0.8, 1);
+                  }
+                }
+              }
+            }
+          },
+          snow: {
+            bg: '#0e1824',
+            fg: '#cfe3f5',
+            hi: '#ffffff',
+            step: function(t) {
+              for (var i = 0; i < flakes.length; i++) {
+                var f = flakes[i],
+                  y = (f.y + t * f.sp) % rows,
+                  x = f.x + Math.sin(t * 0.6 + f.sw) * f.amp;
+                put(((Math.round(x) % cols) + cols) % cols, Math.floor(y), 0.4 + f.sp / 5, f.sp > 2.6);
+              }
+              for (var c = 0; c < cols; c++) {
+                put(c, rows - 1, 0.45 + 0.4 * grain(c, 9), 0);
+                if (grain(c, 10) > 0.55) put(c, rows - 2, 0.35, 0);
+              }
+            }
+          },
+          fog: {
+            bg: '#12171a',
+            fg: '#9aa8b0',
+            hi: '#e6edf0',
+            step: function(t) {
+              for (var r = 0; r < rows; r++)
+                for (var c = 0; c < cols; c++) {
+                  var n = 0.5 + 0.5 * Math.sin(r * 0.55 + Math.sin(c * 0.09 + t * 0.12) * 2.2 + t * 0.1);
+                  put(c, r, n * n * 0.7 * (0.6 + 0.4 * grain(c, r)), 0);
+                }
+            }
+          },
+          night: {
+            bg: '#04060d',
+            fg: '#7f95e6',
+            hi: '#ffeeb8',
+            core: '#ffeeb8',
+            step: function(t) {
+              moon(t, true, false);
+            }
+          },
+          wind: {
+            bg: '#051617',
+            fg: '#5fd1b5',
+            hi: '#e6fff8',
+            step: function(t) {
+              for (var r = 0; r < rows; r++)
+                for (var c = 0; c < cols; c++) {
+                  var n = 0.5 + 0.5 * Math.sin(c * 0.28 - t * 2.4 + r * 2.1 + Math.sin(r * 3.3) * 2);
+                  var gust = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(c * 0.05 - t * 0.4 + r * 0.2));
+                  if (n > 0.8) put(c, r, (n - 0.8) / 0.2 * gust, n > 0.95);
+                  else put(c, r, grain(c, r) > 0.85 ? 0.2 : 0, 0);
+                }
+            }
+          }
+        };
+
+        M.nightpartly = {
+          bg: '#050811',
+          fg: '#7f95e6',
+          hi: '#9fabc9',
+          core: '#ffeeb8',
+          step: function(t) {
+            moon(t, true, false);
+            cloudLayer(t);
+          }
+        };
+        M.nightcloudy = {
+          bg: '#090d15',
+          fg: '#5e6b86',
+          hi: '#a3afc8',
+          step: function(t) {
+            moon(t, false, true);
+            M.cloudy.step(t);
+          }
+        };
+
+        function resize() {
+          w = document.documentElement.clientWidth;
+          h = window.innerHeight;
+          if (!w || !h) return;
+          var target = w < 640 ? 26 : 32;
+          cols = Math.max(1, Math.round(w / target));
+          cell = w / cols;
+          radius = cell * 0.34;
+          rows = Math.ceil(h / cell);
+          oy = h - rows * cell;
+          F = new Float32Array(cols * rows);
+          T = new Uint8Array(cols * rows);
+          flakes = [];
+          for (var i = 0, n = Math.round(cols * 1.2); i < n; i++)
+            flakes.push({
+              x: Math.random() * cols,
+              y: Math.random() * rows,
+              sp: 1.2 + Math.random() * 2.2,
+              sw: Math.random() * 6.28,
+              amp: 0.5 + Math.random() * 1.2
+            });
+          var dpr = window.devicePixelRatio || 1;
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          canvas.style.width = w + 'px';
+          canvas.style.height = h + 'px';
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (reduced) draw(10);
+        }
+
+        function draw(t) {
+          if (!F || !MODE) return;
+          ctx.clearRect(0, 0, w, h);
+          F.fill(0);
+          T.fill(0);
+          MODE.step(t);
+          var tone = -1;
+          for (var r = 0; r < rows; r++)
+            for (var c = 0; c < cols; c++) {
+              var i = r * cols + c,
+                v = F[i];
+              if (v < 0.05) continue;
+              var lv = Math.min(LEVELS - 1, Math.floor(v * LEVELS)),
+                q = lv / (LEVELS - 1);
+              if (T[i] !== tone) {
+                tone = T[i];
+                ctx.fillStyle = tone === 2 ? (MODE.core || MODE.hi) : tone ? MODE.hi : MODE.fg;
+              }
+              ctx.globalAlpha = 0.1 + q * 0.7;
+              ctx.beginPath();
+              ctx.arc(c * cell + cell / 2, oy + r * cell + cell / 2, radius * (0.75 + 0.25 * q), 0, PI2);
+              ctx.fill();
+            }
+          ctx.globalAlpha = 1;
+        }
+        var last = 0;
+
+        function frame(now) {
+          if (now - last > 33) {
+            last = now;
+            draw(now / 1000);
+          }
+          requestAnimationFrame(frame);
+        }
+        var forced = (location.hash || '').slice(1);
+        var natural = 'night';
+
+        function setMode(name) {
+          natural = name;
+          if (M[forced]) name = forced;
+          MODE = M[name] || M.cloudy;
+          var rs = document.documentElement.style;
+          rs.setProperty('--bg', MODE.bg);
+          rs.setProperty('--fg', MODE.fg);
+          document.querySelector('meta[name=theme-color]').content = MODE.bg;
+          if (reduced) draw(10);
+        }
+
+        function pick(desc, night) {
+          var d = String(desc || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+          if (/tormenta|electric|rayo/.test(d)) return 'storm';
+          if (/lluvi|llovizn|chubasc|chaparr|precipit/.test(d)) return 'rain';
+          if (/nieve|nevada|aguanieve|granizo/.test(d)) return 'snow';
+          if (/niebla|neblina|bruma|humo|polvo/.test(d)) return 'fog';
+          if (/ventos|viento|ventarr/.test(d)) return 'wind';
+          if (/ligeramente|parcialmente|poco nublado|algo nublado/.test(d)) return night ? 'nightpartly' : 'partly';
+          if (/nublado|cubierto/.test(d)) return night ? 'nightcloudy' : 'cloudy';
+          return night ? 'night' : 'sun';
+        }
+
+        function sunTimes(loc) {
+          var c = loc && loc.coord;
+          if (!c || c.lat == null || c.lon == null) return null;
+          var rad = Math.PI / 180,
+            d = Date.now() / 864e5 - 0.5 + 2440588 - 2451545,
+            lw = rad * -c.lon,
+            phi = rad * c.lat;
+          var n = Math.round(d - 0.0009 - lw / (2 * Math.PI)),
+            ds = 0.0009 + lw / (2 * Math.PI) + n;
+          var M = rad * (357.5291 + 0.98560028 * ds),
+            C = rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+          var L = M + C + rad * 102.9372 + Math.PI,
+            dec = Math.asin(Math.sin(rad * 23.4397) * Math.sin(L));
+          var tr = 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L),
+            noon = 2451545 + ds + tr;
+          var cw = (Math.sin(-0.833 * rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
+          if (cw < -1 || cw > 1) return null;
+          var a = 0.0009 + (Math.acos(cw) + lw) / (2 * Math.PI) + n,
+            set = 2451545 + a + tr,
+            rise = noon - (set - noon);
+
+          function dt(j) {
+            return new Date((j + 0.5 - 2440588) * 864e5);
+          }
+          return {
+            rise: dt(rise),
+            set: dt(set)
+          };
+        }
+
+        function isNight(loc) {
+          var s = sunTimes(loc);
+          if (s) {
+            var n = Date.now();
+            return n < s.rise || n > s.set;
+          }
+          var hr = new Date().getHours();
+          return hr < 6 || hr >= 20;
+        }
+
+        function hm(d) {
+          return p2(d.getHours()) + ':' + p2(d.getMinutes());
+        }
+
+        function nice(s) {
+          return String(s || '').toLowerCase().replace(/(^|\s)\S/g, function(m) {
+            return m.toUpperCase();
+          });
+        }
+
+        function block(f) {
+          return f.afternoon || f.morning || f.night || f.early_morning || {};
+        }
+
+        function has(a) {
+          return a && a.length && a[0] != null;
+        }
+
+        function rng(a, u) {
+          return has(a) ? (a[0] === a[1] ? a[0] : a[0] + '-' + a[1]) + (u || '') : '—';
+        }
+
+        function el(tag, cls, txt, parent) {
+          var e = document.createElement(tag);
+          if (cls) e.className = cls;
+          if (txt != null) e.textContent = txt;
+          if (parent) parent.appendChild(e);
+          return e;
+        }
+
+        function tile(parent, k, v, unit, cls) {
+          var t = el('div', 'tile' + (cls ? ' ' + cls : ''), null, parent);
+          el('div', 'k', k, t);
+          var vv = el('div', 'v', v, t);
+          if (unit) el('small', null, unit, vv);
+          return t;
+        }
+
+        function p2(n) {
+          return (n < 10 ? '0' : '') + n;
+        }
+
+        function todayIdx(fcs) {
+          var n = new Date(),
+            iso = n.getFullYear() + '-' + p2(n.getMonth() + 1) + '-' + p2(n.getDate());
+          for (var i = 0; i < fcs.length; i++)
+            if (fcs[i].forecast_date === iso) return i;
+          return 0;
+        }
+
+        function meta(parent, b) {
+          el('div', 'm', 'Lluvia ' + rng(b.rain_probability_range, '%'), parent);
+          el('div', 'm', 'Viento ' + (b.wind_direction || '') + ' ' + rng(b.wind_speed_range, ' km/h'), parent);
+          if (has(b.wind_gust_range)) el('div', 'm', 'Ráfagas ' + rng(b.wind_gust_range, ' km/h'), parent);
+        }
+
+        var PARTS = [
+          ['early_morning', 'Madrugada', 0, 6],
+          ['morning', 'Mañana', 6, 12],
+          ['afternoon', 'Tarde', 12, 18],
+          ['night', 'Noche', 18, 24]
+        ];
+        var DATA, live = false,
+          sel = -1;
+
+        function renderRest(fcs) {
+          var sec = document.getElementById('restSec'),
+            box = document.getElementById('rest');
+          box.textContent = '';
+          var f = fcs[todayIdx(fcs)],
+            hr = new Date().getHours(),
+            n = 0;
+          if (f) PARTS.forEach(function(p) {
+            var b = f[p[0]];
+            if (!b || p[3] <= hr) return;
+            var now = hr >= p[2];
+            var t = el('div', 'tile part' + (now ? ' on' : ''), null, box);
+            el('div', 'k', p[1] + ' ' + p[2] + ' a ' + p[3] + ' h', t);
+            el('div', 'mx', Math.round(b.temperature) + '°', t);
+            el('div', 'd', b.weather_description || '', t);
+            meta(t, b);
+            n++;
+          });
+          sec.hidden = !n;
+        }
+
+        function render() {
+          var d = DATA,
+            t = d.today || {},
+            loc = d.location || {},
+            fcs = (d.weekly && d.weekly.forecasts) || [];
+          var f = sel >= 0 ? fcs[sel] : null,
+            b = f ? block(f) : null;
+          var tf = fcs[todayIdx(fcs)];
+          var desc = f ? b.weather_description : t.weather_description;
+          document.getElementById('loc').textContent = (loc.name || t.location_name || '') + (loc.province ? ', ' + loc.province : '');
+          document.getElementById('temp').textContent = Math.round(f ? f.temp_max : t.temperature) + '°';
+          document.getElementById('cond').textContent = desc || '';
+          document.getElementById('sub').textContent = f ?
+            f.forecast_date_string + ': máxima ' + Math.round(f.temp_max) + '°, mínima ' + Math.round(f.temp_min) + '°' :
+            (tf ? 'Máxima ' + Math.round(tf.temp_max) + '°, mínima ' + Math.round(tf.temp_min) + '°' : '');
+          setMode(pick(desc, f ? false : isNight(loc)));
+
+          var al = document.getElementById('alert');
+          al.textContent = '';
+          var area = (d.areas || []).filter(function(a) {
+            return a.id === t.area_smn_api_id;
+          })[0];
+          if (area && area.level && area.level !== 'NO_AVISO') {
+            var ev = Object.keys((area.alerts_events && area.alerts_events[0]) || {}).join(', ');
+            var box = el('div', 'tiles', null, al);
+            box.style.marginTop = '14px';
+            tile(box, 'Alerta', area.level.replace(/_/g, ' ').toLowerCase(), ev ? ev.toLowerCase() : '', 'warn');
+          }
+
+          var st = document.getElementById('stats');
+          st.textContent = '';
+          tile(st, 'Humedad', Math.round(t.humidity), '%');
+          tile(st, 'Presión', Math.round(t.pressure), 'hPa');
+          tile(st, 'Viento', Math.round(t.wind_speed), 'km/h ' + (t.wind_direction || ''));
+          tile(st, 'Visibilidad', Math.round(t.visibility), 'km');
+          if (t.feels_like != null) tile(st, 'Sensación', Math.round(t.feels_like), '°');
+          var sn = sunTimes(loc);
+          if (sn) {
+            tile(st, 'Amanecer', hm(sn.rise));
+            tile(st, 'Atardecer', hm(sn.set));
+          }
+
+          renderRest(fcs);
+
+          var fc = document.getElementById('fc');
+          fc.textContent = '';
+          var ti = todayIdx(fcs);
+          fcs.forEach(function(x, i) {
+            if (i <= ti) return;
+            var bb = block(x);
+            var btn = el('button', 'tile day', null, fc);
+            btn.type = 'button';
+            btn.setAttribute('aria-pressed', i === sel ? 'true' : 'false');
+            el('div', 'k', x.forecast_date_string, btn);
+            var tp = el('div', null, null, btn);
+            el('span', 'mx', Math.round(x.temp_max) + '°', tp);
+            el('span', 'mn', Math.round(x.temp_min) + '°', tp);
+            el('div', 'd', bb.weather_description || '', btn);
+            el('div', 'm', 'Lluvia ' + rng(bb.rain_probability_range, '%'), btn);
+            btn.addEventListener('click', function() {
+              sel = (sel === i) ? -1 : i;
+              render();
+            });
+          });
+          updateSrc();
+        }
+
+        function updateSrc() {
+          var t = (DATA && DATA.today) || {};
+          var out = [];
+          if (!live) out.push('Sin conexión con el servicio');
+          if (t.station_name) out.push('Estación ' + nice(t.station_name) + ', a ' + Math.round(t.station_distance) + ' km');
+          out.push('Actualizado ' + (t.updated_date || '—'));
+          document.getElementById('src').textContent = out.join('. ') + '.';
+        }
+
+        function load() {
+          fetch(API, {
+              cache: 'no-store'
+            })
+            .then(function(r) {
+              if (!r.ok) throw new Error(r.status);
+              return r.json();
+            })
+            .then(function(j) {
+              DATA = j;
+              live = true;
+              render();
+            })
+            .catch(function() {
+              live = false;
+              if (DATA) {
+                updateSrc();
+              } else {
+                document.getElementById('loc').textContent = 'Sin datos';
+                document.getElementById('src').textContent = 'No se pudo contactar el servicio.';
+              }
+            });
+        }
+
+        var geo = document.getElementById('geo');
+        if (geo) {
+          geo.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (!navigator.geolocation) {
+              geo.textContent = 'sin GPS';
+              return;
+            }
+            geo.textContent = 'ubicando…';
+            navigator.geolocation.getCurrentPosition(function(pos) {
+              var params = location.search.replace(/^\?/, '').split('&').filter(function(p) {
+                return p && !/^(lat|lon|latitude|lng|longitude|w|q|weather)=/.test(p);
+              });
+              params.push('lat=' + encodeURIComponent(pos.coords.latitude));
+              params.push('lon=' + encodeURIComponent(pos.coords.longitude));
+              location.href = location.pathname + '?' + params.join('&') + location.hash;
+            }, function() {
+              geo.textContent = 'mi ubicación';
+              geo.title = 'No se pudo obtener la ubicación';
+            }, {
+              enableHighAccuracy: false,
+              timeout: 10000,
+              maximumAge: 300000
+            });
+          });
+        }
+
+        if (/[?&]dev\b/.test(location.search) || forced === 'dev') {
+          var names = ['auto'].concat(Object.keys(M)),
+            bar = el('div', null, null, document.body),
+            btns = {};
+          bar.id = 'dev';
+          var choose = function(n) {
+            forced = n === 'auto' ? '' : n;
+            try {
+              history.replaceState(null, '', location.pathname + location.search + (forced ? '#' + forced : ''));
+            } catch (e) {}
+            names.forEach(function(k) {
+              btns[k].setAttribute('aria-pressed', (k === (forced || 'auto')) ? 'true' : 'false');
+            });
+            setMode(natural);
+          };
+          names.forEach(function(n) {
+            var b = el('button', null, n, bar);
+            b.type = 'button';
+            b.addEventListener('click', function() {
+              choose(n);
+            });
+            btns[n] = b;
+          });
+          document.addEventListener('keydown', function(e) {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            var i = names.indexOf(forced || 'auto');
+            choose(names[(i + (e.key === 'ArrowRight' ? 1 : names.length - 1)) % names.length]);
+          });
+          window.addEventListener('hashchange', function() {
+            choose((location.hash || '').slice(1) || 'auto');
+          });
+          choose(M[forced] ? forced : 'auto');
+        }
+
+        resize();
+        setMode('night');
+        window.addEventListener('resize', resize);
+        if (!reduced) requestAnimationFrame(frame);
+        load();
+        setInterval(load, 600000);
+      })();
+
+    </script>
+  </body>
+
+</html>

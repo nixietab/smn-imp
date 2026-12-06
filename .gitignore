@@ -1,0 +1,12 @@
+smn-imp.toml
+
+# build artifacts
+/smn-imp
+
+# downloaded GeoLite2 database
+db/*.mmdb
+db/*.tmp
+
+# editor / OS noise
+.DS_Store
+*.swp

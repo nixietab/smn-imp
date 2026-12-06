@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>{{.Title}}</title>
+<style>
+body{margin:0;background:#000;color:#e8e8e8}
+pre{
+  margin:0;padding:10px;
+  font:14px/1.4 Menlo,Consolas,"Liberation Mono","Courier New",monospace;
+  white-space:pre-wrap;
+  word-wrap:break-word;
+}
+.k{color:#3ddc84}
+.temp{color:#ffd60a;font-weight:700}
+.cond{color:#4dd0e1}
+.section,.zone,.pn{color:#fff;font-weight:700}
+.sev{font-weight:700}
+.sev-peligro{color:#ff5252}
+.sev-riesgo{color:#ffd60a}
+.sev-aviso{color:#fff}
+.sev-acp{color:#e056fd}
+.sev-otro{color:#5aa9ff}
+.adesc{color:#8a8a8a}
+.day{font-weight:700}
+.range{color:#4dd0e1}
+.rain{color:#5aa9ff}
+.gust{color:#e056fd}
+
+.links{
+  margin:0;padding:0 10px 10px;
+  font:12px Menlo,Consolas,"Courier New",monospace;
+  color:#8a8a8a;
+}
+
+.badge{
+  display:inline-block;
+  margin-right:6px;
+  padding:0 9px;
+  height:20px;
+  font:600 11px/20px Verdana,"DejaVu Sans",sans-serif;
+  color:#fff;
+  text-decoration:none;
+  background:#000;
+  border:1px solid #444;
+  -webkit-border-radius:3px;
+  border-radius:3px;
+}
+.badge:hover{background:#1a1a1a}
+
+@media (max-width:640px){
+  .v::before{content:"\A";white-space:pre}
+  pre{font-size:13px}
+}
+</style>
+</head>
+<body>
+<pre>{{.Body}}</pre>
+<p class="links">
+  <a href="#" id="loc" class="badge">query by location</a>
+  {{if .TextHref}}<a href="{{.TextHref}}" class="badge">text</a>{{end}}
+  <a href="https://github.com/nixietab/smn-imp" id="loc" class="badge">source</a>
+
+
+</p>
+<script>
+document.getElementById("loc").onclick = function (e) {
+  if (e && e.preventDefault) { e.preventDefault(); } else { window.event.returnValue = false; }
+  if (!navigator.geolocation) { return; }
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    var base = location.pathname;
+    var q = location.search.replace(/^\?/, "").split("&");
+    var keep = [];
+    for (var i = 0; i < q.length; i++) {
+      if (q[i] && !/^(lat|lon)=/.test(q[i])) { keep.push(q[i]); }
+    }
+    keep.push("lat=" + encodeURIComponent(pos.coords.latitude));
+    keep.push("lon=" + encodeURIComponent(pos.coords.longitude));
+    location.href = base + "?" + keep.join("&");
+  });
+  return false;
+};
+</script>
+</body>
+</html>

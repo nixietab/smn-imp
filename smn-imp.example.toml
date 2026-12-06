@@ -1,0 +1,58 @@
+# smn-imp configuration. Copy to smn-imp.toml (chmod 600) and fill in the
+# provisioning password. The real file is gitignored and must never be shipped.
+
+[server]
+addr             = ":9072"
+read_timeout     = "15s"
+write_timeout    = "30s"
+idle_timeout     = "60s"
+shutdown_timeout = "10s"
+trust_proxy      = false
+
+[cache]
+# Fresh for ttl, after revalidate it is served immediately and refreshed in the
+# background, so a changed SMN report replaces it without adding latency.
+ttl         = "1h"
+revalidate  = "15m"
+stale_ttl   = "6h"
+max_entries = 2048
+
+[smn]
+base_url              = "https://apimobilecloud.smn.gob.ar/api"
+provisioning_password = "REPLACE_ME"
+default_city          = "Capital Federal"
+debug                 = false
+
+[geo]
+# GeoLite2 is downloaded into db/ on first start. Without a license_key it uses
+# the public GitHub mirror; with one it uses MaxMind's official download.
+enabled       = true
+database      = "db/GeoLite2-City.mmdb"
+license_key   = ""
+edition_id    = "GeoLite2-City"
+auto_download = true
+update_after  = "720h"
+
+[api]
+# ?raw=1 exposes the upstream SMN payloads for debugging. Off by default.
+raw = false
+
+[ui]
+# auto | basic | dotted | text
+default      = "auto"
+auto_browser = "dotted"
+curl_text    = true
+
+[ui.routes]
+"/"       = "auto"
+"/basic/" = "basic"
+"/text/"  = "text"
+"/dot/"   = "dotted"
+
+# Each configured hostname gets its own frontend. Hosts take precedence over
+# routes, so use the full public hostname (without the port).
+[ui.hosts]
+# "clima.example.com"  = "auto"
+# "texto.example.com"  = "text"
+# "basico.example.com" = "basic"
+# "puntos.example.com" = "dotted"
